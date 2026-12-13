@@ -13,6 +13,7 @@ pub enum AppError {
     #[allow(dead_code)] // 인증 붙일 때 사용
     PermissionDenied,
     NotFound,
+    InvalidRequest,
     Internal,
 }
 
@@ -29,6 +30,7 @@ impl AppError {
             AppError::BadRequest => (StatusCode::BAD_REQUEST, 40000, "Bad Request"),
             AppError::PermissionDenied => (StatusCode::FORBIDDEN, 40300, "Forbidden"),
             AppError::NotFound => (StatusCode::NOT_FOUND, 40400, "Not Found"),
+            AppError::InvalidRequest => (StatusCode::UNPROCESSABLE_ENTITY, 42200, "Invalid Request"),
             AppError::Internal => (
                 StatusCode::INTERNAL_SERVER_ERROR,
                 50000,

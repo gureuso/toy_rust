@@ -1,12 +1,8 @@
-use axum::{
-    extract::{Path, State},
-    http::StatusCode,
-    routing::get,
-    Json, Router,
-};
+use axum::{extract::State, http::StatusCode, routing::get, Router};
 
 use crate::schema::user::{CreateUser, UserEntity, UserListResponse, UserResponse};
 use crate::shared::error::AppError;
+use crate::shared::extract::{Json, Path};
 use crate::shared::state::AppState;
 
 /// prefix: /api/users
