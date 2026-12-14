@@ -1,0 +1,13 @@
+{% extends "admin/layout/layout.html" %}
+
+{% block title %}대시보드{% endblock %}
+{% block page_title %}대시보드{% endblock %}
+
+{% block content %}
+<section class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+  <div class="rounded-lg border border-gray-200 bg-white px-5 py-4 shadow-sm">
+    <div class="text-sm text-gray-500">전체 유저</div>
+    <div id="total-users" class="mt-1 text-3xl font-bold">{{ total_users }}</div>
+  </div>
+</section>
+{% endblock %}

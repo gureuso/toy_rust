@@ -1,0 +1,37 @@
+{#- 관리자 공통 레이아웃 (Python: template/admin/layout/layout.html)
+    자식 템플릿에서 {% extends "admin/layout/layout.html" %} 후 블록을 채운다.
+      title      : <title>
+      page_title : 본문 위 제목
+      head       : 페이지 전용 CSS/스크립트
+      content    : 본문
+      scripts    : 페이지 전용 JS
+    템플릿 구조체에 꼭 있어야 하는 필드:
+      prefix : 관리자 URL prefix (router::admin::PREFIX)
+      menu   : 현재 메뉴 이름, 사이드바 active 표시용 (예: "dashboard") -#}
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} | Admin</title>
+  {# Tailwind CSS v4 브라우저 빌드: 페이지에 쓰인 클래스만 브라우저에서 바로 생성한다 #}
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  {%- block head %}{% endblock %}
+</head>
+<body class="min-h-screen bg-gray-50 text-gray-900 antialiased">
+  <header class="flex h-14 items-center bg-gray-800 px-5 text-white">
+    <a class="text-lg font-bold" href="{{ prefix }}">Admin</a>
+  </header>
+
+  <div class="flex min-h-[calc(100vh-3.5rem)]">
+    {% include "admin/layout/sidebar.html" %}
+
+    <main class="flex-1 px-8 py-6">
+      <h1 class="mb-5 text-2xl font-semibold">{% block page_title %}{% endblock %}</h1>
+      {% block content %}{% endblock %}
+    </main>
+  </div>
+
+  {%- block scripts %}{% endblock %}
+</body>
+</html>

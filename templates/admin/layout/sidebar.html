@@ -1,0 +1,12 @@
+{#- 사이드바 메뉴 (Python: template/admin/layout/sidebar.html)
+    메뉴를 추가할 때 <li> 를 한 줄씩 추가한다. -#}
+<aside class="w-56 shrink-0 border-r border-gray-200 bg-white px-3 py-4">
+  <nav>
+    <ul class="space-y-1">
+      <li>
+        <a href="{{ prefix }}"
+           class="block rounded-md px-3 py-2 {% if menu == "dashboard" %}bg-blue-50 font-semibold text-blue-600{% else %}text-gray-500 hover:bg-gray-50 hover:text-gray-900{% endif %}">대시보드</a>
+      </li>
+    </ul>
+  </nav>
+</aside>

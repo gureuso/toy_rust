@@ -43,8 +43,12 @@ fn test_config() -> Config {
 /// api 앱 + 그 앱이 쓰는 DB
 pub async fn test_app() -> (Router, DatabaseConnection) {
     let db = test_db().await;
-    let app = router::api::create_app(AppState::new(db.clone(), &test_config()));
-    (app, db)
+    (api_app_with(db.clone()).await, db)
+}
+
+/// 이미 있는 DB 로 api 앱을 만든다. (admin 테스트에서 데이터 준비용)
+pub async fn api_app_with(db: DatabaseConnection) -> Router {
+    router::api::create_app(AppState::new(db, &test_config()))
 }
 
 /// admin 앱 + 그 앱이 쓰는 DB
@@ -121,4 +125,14 @@ pub async fn signup(app: &Router, email: &str) -> String {
     .await;
     assert_eq!(status, 201, "{body}");
     body["token"].as_str().unwrap().to_owned()
+}
+
+/// HTML/CSS 같은 텍스트 응답용 GET. (상태코드, 헤더, 바디 문자열)
+pub async fn get_text(app: &Router, uri: &str) -> (u16, HeaderMap, String) {
+    let req = Request::builder().uri(uri).body(Body::empty()).unwrap();
+    let res = app.clone().oneshot(req).await.unwrap();
+    let status = res.status().as_u16();
+    let headers = res.headers().clone();
+    let bytes = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
+    (status, headers, String::from_utf8(bytes.to_vec()).unwrap())
 }

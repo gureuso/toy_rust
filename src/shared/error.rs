@@ -53,3 +53,11 @@ impl From<DbErr> for AppError {
         AppError::Internal
     }
 }
+
+/// 템플릿 렌더링 실패는 로그를 남기고 500 으로 응답한다.
+impl From<askama::Error> for AppError {
+    fn from(err: askama::Error) -> Self {
+        tracing::error!("template error: {err}");
+        AppError::Internal
+    }
+}
