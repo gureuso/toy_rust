@@ -8,6 +8,6 @@ use crate::shared::state::AppState;
 
 /// `cargo run --bin admin`
 pub fn create_app(state: AppState) -> Router {
-    let router = Router::new().nest("/admin", index::router());
+    let router = Router::new().merge(index::router());
     super::finish(router, state)
 }

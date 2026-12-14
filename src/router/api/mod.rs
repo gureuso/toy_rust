@@ -11,6 +11,6 @@ use crate::shared::state::AppState;
 pub fn create_app(state: AppState) -> Router {
     let router = Router::new()
         .merge(index::router())
-        .nest("/api/users", user::router());
+        .nest("/users", user::router());
     super::finish(router, state)
 }
