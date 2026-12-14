@@ -1,0 +1,4 @@
+{#- 폼 위 에러 메시지. 필요한 필드: error: Option<&str> -#}
+{% if let Some(error) = error %}
+<div role="alert" class="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">{{ error }}</div>
+{% endif %}

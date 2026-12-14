@@ -2,7 +2,7 @@ use std::sync::Arc;
 
 use crate::repository::UserRepository;
 use crate::schema::user::{CreateUser, UserEntity};
-use crate::shared::auth::{decode_token, encode_token};
+use crate::shared::auth::{decode_token, encode_token, Audience};
 use crate::shared::error::AppError;
 use crate::shared::password::hash_password;
 
@@ -37,7 +37,7 @@ impl UserService {
             .create(email.to_string(), password_hash)
             .await?;
 
-        encode_token(&self.secret, user.id).map_err(|err| {
+        encode_token(&self.secret, user.id, Audience::User).map_err(|err| {
             tracing::error!("jwt encode error: {err}");
             AppError::Internal
         })
@@ -46,7 +46,7 @@ impl UserService {
     /// JWT 를 검증하고 토큰 주인을 돌려준다. 실패하면 403.
     /// (Python: verify_api_token 의 jwt.decode + find_one_by_id)
     pub async fn authenticate(&self, token: &str) -> Result<UserEntity, AppError> {
-        let claims = decode_token(&self.secret, token).map_err(|err| {
+        let claims = decode_token(&self.secret, token, Audience::User).map_err(|err| {
             tracing::debug!("invalid token: {err}");
             AppError::PermissionDenied
         })?;

@@ -1,0 +1,29 @@
+{% extends "admin/layout/auth.html" %}
+
+{% block title %}로그인{% endblock %}
+{% block heading %}관리자 로그인{% endblock %}
+
+{% block content %}
+{% if let Some(notice) = notice %}
+<div role="status" class="mb-4 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm text-blue-700">{{ notice }}</div>
+{% endif %}
+{% include "admin/layout/form_message.html" %}
+
+<form action="{{ prefix }}/signin" method="post" class="space-y-4">
+  <div>
+    <label for="email" class="mb-1 block text-sm font-medium text-gray-700">이메일</label>
+    <input id="email" name="email" type="email" value="{{ email }}" required autofocus autocomplete="username"
+           class="block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none">
+  </div>
+  <div>
+    <label for="password" class="mb-1 block text-sm font-medium text-gray-700">비밀번호</label>
+    <input id="password" name="password" type="password" required autocomplete="current-password"
+           class="block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none">
+  </div>
+  <button type="submit" class="w-full rounded-md bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700">로그인</button>
+</form>
+{% endblock %}
+
+{% block footer %}
+계정이 없나요? <a href="{{ prefix }}/signup" class="font-medium text-blue-600 hover:underline">회원가입</a>
+{% endblock %}

@@ -5,7 +5,7 @@ use serde_json::json;
 
 use common::{send, send_auth, send_full, send_with, signup, test_app, TEST_SECRET};
 use my_first_rust::schema::user;
-use my_first_rust::shared::auth::{decode_token, encode_token};
+use my_first_rust::shared::auth::{decode_token, encode_token, Audience};
 use my_first_rust::shared::password::verify_password;
 
 #[tokio::test]
@@ -23,7 +23,7 @@ async fn create_user_returns_token_and_hashes_password() {
 
     // 응답은 {"token": "..."} 하나뿐이고, 토큰에는 만든 유저의 id 가 들어 있다
     assert_eq!(body.as_object().unwrap().len(), 1);
-    let claims = decode_token(TEST_SECRET, body["token"].as_str().unwrap()).unwrap();
+    let claims = decode_token(TEST_SECRET, body["token"].as_str().unwrap(), Audience::User).unwrap();
 
     // DB 에는 평문이 아니라 해시가 저장돼야 한다
     let saved = user::Entity::find_by_id(claims.id).one(&db).await.unwrap().unwrap();
@@ -148,10 +148,12 @@ async fn invalid_tokens_are_403() {
     let (app, _db) = test_app().await;
     signup(&app, "a@test.com").await;
 
-    let wrong_secret = encode_token("other-secret", 1).unwrap();
-    let missing_user = encode_token(TEST_SECRET, 999).unwrap();
+    let wrong_secret = encode_token("other-secret", 1, Audience::User).unwrap();
+    let missing_user = encode_token(TEST_SECRET, 999, Audience::User).unwrap();
+    // 관리자 토큰은 유저 API 에서 통하지 않는다 (id 가 같아도)
+    let admin_token = encode_token(TEST_SECRET, 1, Audience::Admin).unwrap();
 
-    for token in ["garbage", wrong_secret.as_str(), missing_user.as_str()] {
+    for token in ["garbage", &wrong_secret, &missing_user, &admin_token] {
         let (status, body) = send_auth(&app, "GET", "/api/users", None, token).await;
         assert_eq!((status, body["code"].as_i64()), (403, Some(40300)), "{token}");
     }

@@ -7,7 +7,8 @@
       scripts    : 페이지 전용 JS
     템플릿 구조체에 꼭 있어야 하는 필드:
       prefix : 관리자 URL prefix (router::admin::PREFIX)
-      menu   : 현재 메뉴 이름, 사이드바 active 표시용 (예: "dashboard") -#}
+      menu   : 현재 메뉴 이름, 사이드바 active 표시용 (예: "dashboard")
+      admin_email : 로그인한 관리자 이메일 (상단바) -#}
 <!DOCTYPE html>
 <html lang="ko">
 <head>
@@ -19,8 +20,12 @@
   {%- block head %}{% endblock %}
 </head>
 <body class="min-h-screen bg-gray-50 text-gray-900 antialiased">
-  <header class="flex h-14 items-center bg-gray-800 px-5 text-white">
+  <header class="flex h-14 items-center justify-between bg-gray-800 px-5 text-white">
     <a class="text-lg font-bold" href="{{ prefix }}">Admin</a>
+    <div class="flex items-center gap-4 text-sm">
+      <span class="text-gray-300">{{ admin_email }}</span>
+      <a href="{{ prefix }}/signout" class="rounded-md px-3 py-1.5 text-gray-300 hover:bg-gray-700 hover:text-white">로그아웃</a>
+    </div>
   </header>
 
   <div class="flex min-h-[calc(100vh-3.5rem)]">

@@ -1,6 +1,7 @@
 use askama::Template;
 use axum::{extract::State, response::Html, routing::get, Router};
 
+use super::CurrentAdmin;
 use crate::schema::RootResponse;
 use crate::shared::error::AppError;
 use crate::shared::extract::Json;
@@ -21,14 +22,20 @@ struct IndexTemplate {
     prefix: &'static str,
     /// 사이드바 active 표시용 메뉴 이름
     menu: &'static str,
+    /// 상단바에 표시할 로그인한 관리자
+    admin_email: String,
     total_users: usize,
 }
 
-async fn root(State(state): State<AppState>) -> Result<Html<String>, AppError> {
+async fn root(
+    CurrentAdmin(admin): CurrentAdmin,
+    State(state): State<AppState>,
+) -> Result<Html<String>, AppError> {
     let total_users = state.user_service.find_all().await?.len();
     let page = IndexTemplate {
         prefix: super::PREFIX,
         menu: "dashboard",
+        admin_email: admin.email,
         total_users,
     };
     Ok(Html(page.render()?))

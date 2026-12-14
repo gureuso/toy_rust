@@ -1,0 +1,28 @@
+{#- 로그인/회원가입용 레이아웃: 사이드바 없이 가운데 카드 하나.
+    블록: title, heading(카드 제목), content(폼), footer(카드 아래 링크)
+    필요한 필드: prefix -#}
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} | Admin</title>
+  {# Tailwind CSS v4 브라우저 빌드 #}
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+</head>
+<body class="flex min-h-screen flex-col bg-gray-50 text-gray-900 antialiased">
+  <header class="flex h-14 items-center bg-gray-800 px-5 text-white">
+    <a class="text-lg font-bold" href="{{ prefix }}">Admin</a>
+  </header>
+
+  <main class="flex flex-1 items-center justify-center px-4 py-10">
+    <div class="w-full max-w-sm">
+      <div class="rounded-lg border border-gray-200 bg-white px-6 py-8 shadow-sm">
+        <h1 class="mb-6 text-center text-2xl font-semibold">{% block heading %}{% endblock %}</h1>
+        {% block content %}{% endblock %}
+      </div>
+      <p class="mt-4 text-center text-sm text-gray-500">{% block footer %}{% endblock %}</p>
+    </div>
+  </main>
+</body>
+</html>

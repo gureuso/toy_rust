@@ -1,0 +1,28 @@
+{% extends "admin/layout/auth.html" %}
+
+{% block title %}회원가입{% endblock %}
+{% block heading %}관리자 회원가입{% endblock %}
+
+{% block content %}
+{% include "admin/layout/form_message.html" %}
+
+<form action="{{ prefix }}/signup" method="post" class="space-y-4">
+  <div>
+    <label for="email" class="mb-1 block text-sm font-medium text-gray-700">이메일</label>
+    <input id="email" name="email" type="email" value="{{ email }}" required autofocus autocomplete="username"
+           class="block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none">
+  </div>
+  <div>
+    <label for="password" class="mb-1 block text-sm font-medium text-gray-700">비밀번호</label>
+    <input id="password" name="password" type="password" required minlength="{{ min_password_len }}" autocomplete="new-password"
+           class="block w-full rounded-md border border-gray-300 px-3 py-2 focus:border-blue-500 focus:ring-2 focus:ring-blue-100 focus:outline-none">
+    <p class="mt-1 text-xs text-gray-500">{{ min_password_len }}자 이상</p>
+  </div>
+  <button type="submit" class="w-full rounded-md bg-blue-600 px-4 py-2 font-semibold text-white hover:bg-blue-700">가입 신청</button>
+  <p class="text-center text-xs text-gray-500">가입 후 관리자 승인을 받아야 로그인할 수 있습니다.</p>
+</form>
+{% endblock %}
+
+{% block footer %}
+이미 계정이 있나요? <a href="{{ prefix }}/signin" class="font-medium text-blue-600 hover:underline">로그인</a>
+{% endblock %}

@@ -127,12 +127,82 @@ pub async fn signup(app: &Router, email: &str) -> String {
     body["token"].as_str().unwrap().to_owned()
 }
 
-/// HTML/CSS 같은 텍스트 응답용 GET. (상태코드, 헤더, 바디 문자열)
-pub async fn get_text(app: &Router, uri: &str) -> (u16, HeaderMap, String) {
-    let req = Request::builder().uri(uri).body(Body::empty()).unwrap();
+// ---- 관리자 페이지 (HTML 폼 + 쿠키) ----
+
+/// 쿠키를 실어 GET. (상태코드, 헤더, 바디 문자열)
+pub async fn get_page(app: &Router, uri: &str, cookie: Option<&str>) -> (u16, HeaderMap, String) {
+    let mut req = Request::builder().uri(uri);
+    if let Some(cookie) = cookie {
+        req = req.header("cookie", cookie);
+    }
+    read_text(app, req.body(Body::empty()).unwrap()).await
+}
+
+/// HTML 폼 POST (application/x-www-form-urlencoded)
+pub async fn post_form(
+    app: &Router,
+    uri: &str,
+    fields: &[(&str, &str)],
+    cookie: Option<&str>,
+) -> (u16, HeaderMap, String) {
+    let mut req = Request::builder()
+        .method("POST")
+        .uri(uri)
+        .header("content-type", "application/x-www-form-urlencoded");
+    if let Some(cookie) = cookie {
+        req = req.header("cookie", cookie);
+    }
+    let body = serde_urlencoded::to_string(fields).unwrap();
+    read_text(app, req.body(Body::from(body)).unwrap()).await
+}
+
+async fn read_text(app: &Router, req: Request<Body>) -> (u16, HeaderMap, String) {
     let res = app.clone().oneshot(req).await.unwrap();
     let status = res.status().as_u16();
     let headers = res.headers().clone();
     let bytes = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
     (status, headers, String::from_utf8(bytes.to_vec()).unwrap())
+}
+
+/// 응답의 Location 헤더
+pub fn location(headers: &HeaderMap) -> &str {
+    headers["location"].to_str().unwrap()
+}
+
+/// set-cookie 에서 `name=value` 부분만 (다음 요청의 cookie 헤더로 쓴다)
+pub fn cookie_pair(headers: &HeaderMap, name: &str) -> Option<String> {
+    headers
+        .get_all("set-cookie")
+        .iter()
+        .filter_map(|v| v.to_str().ok())
+        .find(|v| v.starts_with(&format!("{name}=")))
+        .map(|v| v.split(';').next().unwrap().to_owned())
+}
+
+/// DB 에서 관리자 승인 (is_active = true)
+pub async fn activate_admin(db: &DatabaseConnection, email: &str) {
+    use my_first_rust::schema::admin_user;
+    use sea_orm::{ActiveModelTrait, ColumnTrait, EntityTrait, IntoActiveModel, QueryFilter, Set};
+
+    let admin = admin_user::Entity::find()
+        .filter(admin_user::Column::Email.eq(email))
+        .one(db)
+        .await
+        .unwrap()
+        .expect("가입된 관리자가 없음");
+    let mut active = admin.into_active_model();
+    active.is_active = Set(true);
+    active.update(db).await.unwrap();
+}
+
+/// 가입 → 승인 → 로그인 후 `admin_token=...` 쿠키를 돌려준다.
+pub async fn admin_login(app: &Router, db: &DatabaseConnection, email: &str) -> String {
+    use my_first_rust::router::admin::PREFIX;
+
+    let fields = [("email", email), ("password", "password123")];
+    post_form(app, &format!("{PREFIX}/signup"), &fields, None).await;
+    activate_admin(db, email).await;
+    let (status, headers, body) = post_form(app, &format!("{PREFIX}/signin"), &fields, None).await;
+    assert_eq!(status, 303, "{body}");
+    cookie_pair(&headers, "admin_token").expect("admin_token 쿠키 없음")
 }
