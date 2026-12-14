@@ -13,7 +13,7 @@ pub const TOKEN_TTL_SECS: u64 = 60 * 60 * 24 * 7;
 pub const TOKEN_COOKIE: &str = "x-access-token";
 
 /// 관리자 토큰을 담는 쿠키 이름 (Python: request.cookies.get('admin_token'))
-pub const ADMIN_TOKEN_COOKIE: &str = "admin_token";
+pub const ADMIN_TOKEN_COOKIE: &str = "x-admin-token";
 
 /// 토큰을 누구에게 발급했는지 (`aud` 클레임).
 /// 유저 id 1 과 관리자 id 1 의 토큰이 서로 통하지 않게 구분한다.

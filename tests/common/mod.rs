@@ -195,7 +195,7 @@ pub async fn activate_admin(db: &DatabaseConnection, email: &str) {
     active.update(db).await.unwrap();
 }
 
-/// 가입 → 승인 → 로그인 후 `admin_token=...` 쿠키를 돌려준다.
+/// 가입 → 승인 → 로그인 후 `<ADMIN_TOKEN_COOKIE>=...` 쿠키를 돌려준다.
 pub async fn admin_login(app: &Router, db: &DatabaseConnection, email: &str) -> String {
     use my_first_rust::router::admin::PREFIX;
 
@@ -204,5 +204,6 @@ pub async fn admin_login(app: &Router, db: &DatabaseConnection, email: &str) -> 
     activate_admin(db, email).await;
     let (status, headers, body) = post_form(app, &format!("{PREFIX}/signin"), &fields, None).await;
     assert_eq!(status, 303, "{body}");
-    cookie_pair(&headers, "admin_token").expect("admin_token 쿠키 없음")
+    let name = my_first_rust::shared::auth::ADMIN_TOKEN_COOKIE;
+    cookie_pair(&headers, name).unwrap_or_else(|| panic!("{name} 쿠키 없음"))
 }

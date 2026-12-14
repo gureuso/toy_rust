@@ -6,7 +6,7 @@ use common::{
     activate_admin, admin_login, cookie_pair, get_page, location, post_form, test_admin_app,
 };
 use my_first_rust::router::admin::PREFIX;
-use my_first_rust::shared::auth::{encode_token, Audience};
+use my_first_rust::shared::auth::{encode_token, Audience, ADMIN_TOKEN_COOKIE};
 
 const PASSWORD: &str = "password123";
 
@@ -47,7 +47,7 @@ async fn signup_then_needs_approval() {
     let (status, headers, _) = post_form(&app, &url("/signup"), &fields, None).await;
     assert_eq!(status, 303);
     assert_eq!(location(&headers), url("/signin?signed_up=1"));
-    assert!(cookie_pair(&headers, "admin_token").is_none());
+    assert!(cookie_pair(&headers, ADMIN_TOKEN_COOKIE).is_none());
 
     let (_, _, html) = get_page(&app, &url("/signin?signed_up=1"), None).await;
     assert!(html.contains("가입 신청이 완료됐습니다"));
@@ -56,7 +56,7 @@ async fn signup_then_needs_approval() {
     let (status, headers, html) = post_form(&app, &url("/signin"), &fields, None).await;
     assert_eq!(status, 200);
     assert!(html.contains("승인되지 않은 계정입니다"));
-    assert!(cookie_pair(&headers, "admin_token").is_none());
+    assert!(cookie_pair(&headers, ADMIN_TOKEN_COOKIE).is_none());
 }
 
 #[tokio::test]
@@ -72,7 +72,7 @@ async fn approved_admin_can_signin_and_see_dashboard() {
     let set_cookie = headers["set-cookie"].to_str().unwrap();
     assert!(set_cookie.contains("HttpOnly") && set_cookie.contains("SameSite=Lax"), "{set_cookie}");
 
-    let cookie = cookie_pair(&headers, "admin_token").unwrap();
+    let cookie = cookie_pair(&headers, ADMIN_TOKEN_COOKIE).unwrap();
     let (status, _, html) = get_page(&app, PREFIX, Some(&cookie)).await;
     assert_eq!(status, 200);
     assert!(html.contains("admin@test.com"), "상단바에 이메일");
@@ -99,7 +99,7 @@ async fn wrong_password_and_unknown_email_show_same_error() {
         assert_eq!(status, 200);
         assert!(html.contains("이메일 또는 비밀번호가 올바르지 않습니다."), "{html}");
         assert!(html.contains(&format!(r#"value="{}""#, fields[0].1)), "이메일 다시 채움");
-        assert!(cookie_pair(&headers, "admin_token").is_none());
+        assert!(cookie_pair(&headers, ADMIN_TOKEN_COOKIE).is_none());
     }
 }
 
@@ -130,7 +130,7 @@ async fn signout_clears_cookie() {
     assert_eq!(status, 303);
     assert_eq!(location(&headers), url("/signin"));
     let set_cookie = headers["set-cookie"].to_str().unwrap();
-    assert!(set_cookie.starts_with("admin_token=;"), "{set_cookie}");
+    assert!(set_cookie.starts_with(&format!("{ADMIN_TOKEN_COOKIE}=;")), "{set_cookie}");
     assert!(set_cookie.contains("Max-Age=0"), "{set_cookie}");
 }
 
@@ -144,7 +144,7 @@ async fn non_admin_tokens_are_rejected() {
     let wrong_secret = encode_token("other-secret", 1, Audience::Admin).unwrap();
 
     for token in [user_token.as_str(), wrong_secret.as_str(), "garbage"] {
-        let cookie = format!("admin_token={token}");
+        let cookie = format!("{ADMIN_TOKEN_COOKIE}={token}");
         let (status, headers, _) = get_page(&app, PREFIX, Some(&cookie)).await;
         assert_eq!((status, location(&headers)), (303, url("/signin").as_str()), "{token}");
     }
