@@ -1,5 +1,8 @@
-mod api;
-mod index;
+//! 앱별 라우터. 앱마다 `create_app` 이 있고, 실행 파일(src/bin/*)이 하나씩 골라 띄운다.
+//! (Python: router/api/main.py, router/admin/main.py)
+
+pub mod admin;
+pub mod api;
 
 use axum::Router;
 use tower_http::trace::{DefaultMakeSpan, DefaultOnResponse, TraceLayer};
@@ -8,11 +11,9 @@ use tracing::Level;
 use crate::shared::error::AppError;
 use crate::shared::state::AppState;
 
-/// 모든 라우터를 합쳐 앱을 만든다. (Python: APIRouterRegister)
-pub fn create_app(state: AppState) -> Router {
-    Router::new()
-        .merge(index::router())
-        .nest("/api", api::router())
+/// 모든 앱에 공통으로 붙는 것: 404 JSON, 접근 로그, 상태 주입
+fn finish(router: Router<AppState>, state: AppState) -> Router {
+    router
         // 없는 경로는 공통 404 JSON (Python: exception_handler(404))
         .fallback(|| async { AppError::NotFound })
         // 요청마다 "메서드 경로 → 상태코드, 걸린 시간" 로그 (uvicorn 접근 로그 역할)

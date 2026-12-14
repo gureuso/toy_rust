@@ -30,6 +30,12 @@ pub struct CreateUser {
     pub password: String,
 }
 
+/// POST /api/users 응답: {"token": "..."}
+#[derive(Debug, Serialize)]
+pub struct TokenResponse {
+    pub token: String,
+}
+
 /// GET /api/users 응답: {"users": [...]}
 #[derive(Debug, Serialize)]
 pub struct UserListResponse {

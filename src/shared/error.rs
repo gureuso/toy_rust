@@ -10,7 +10,6 @@ use serde::Serialize;
 #[derive(Debug)]
 pub enum AppError {
     BadRequest,
-    #[allow(dead_code)] // 인증 붙일 때 사용
     PermissionDenied,
     NotFound,
     InvalidRequest,

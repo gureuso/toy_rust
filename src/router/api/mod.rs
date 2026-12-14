@@ -1,10 +1,16 @@
+//! 서비스 API 앱 (Python: router/api)
+
+mod index;
 mod user;
 
 use axum::Router;
 
 use crate::shared::state::AppState;
 
-/// prefix: /api
-pub fn router() -> Router<AppState> {
-    Router::new().nest("/users", user::router())
+/// `cargo run --bin api`
+pub fn create_app(state: AppState) -> Router {
+    let router = Router::new()
+        .merge(index::router())
+        .nest("/api/users", user::router());
+    super::finish(router, state)
 }

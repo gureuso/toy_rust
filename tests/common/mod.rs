@@ -1,0 +1,124 @@
+//! 테스트 공통 준비 코드 (Python: tests/conftest.py)
+
+// tests/ 의 파일마다 이 모듈을 따로 컴파일해서, 그 파일이 안 쓰는 함수는 경고가 난다
+#![allow(dead_code)]
+
+use axum::{
+    body::Body,
+    http::{HeaderMap, Request},
+    Router,
+};
+use migration::{Migrator, MigratorTrait};
+use sea_orm::{ConnectOptions, Database, DatabaseConnection};
+use serde_json::Value;
+use tower::ServiceExt;
+
+use my_first_rust::router;
+use my_first_rust::shared::config::Config;
+use my_first_rust::shared::state::AppState;
+
+pub const TEST_SECRET: &str = "test-secret";
+
+/// 테스트마다 새 SQLite 메모리 DB + 마이그레이션 적용. 운영 DB 는 건드리지 않는다.
+pub async fn test_db() -> DatabaseConnection {
+    let mut opt = ConnectOptions::new("sqlite::memory:");
+    // 메모리 DB 는 연결마다 따로 생기므로 연결 1개로 고정
+    opt.max_connections(1).sqlx_logging(false);
+    let db = Database::connect(opt).await.unwrap();
+    Migrator::up(&db, None).await.unwrap();
+    db
+}
+
+fn test_config() -> Config {
+    Config {
+        app_mode: "test".to_string(),
+        app_host: "127.0.0.1".to_string(),
+        api_port: 0,
+        admin_port: 0,
+        database_url: "sqlite::memory:".to_string(),
+        secret: TEST_SECRET.to_string(),
+    }
+}
+
+/// api 앱 + 그 앱이 쓰는 DB
+pub async fn test_app() -> (Router, DatabaseConnection) {
+    let db = test_db().await;
+    let app = router::api::create_app(AppState::new(db.clone(), &test_config()));
+    (app, db)
+}
+
+/// admin 앱 + 그 앱이 쓰는 DB
+pub async fn test_admin_app() -> (Router, DatabaseConnection) {
+    let db = test_db().await;
+    let app = router::admin::create_app(AppState::new(db.clone(), &test_config()));
+    (app, db)
+}
+
+/// 서버를 띄우지 않고 요청 하나를 보낸다. (상태코드, JSON 바디)
+pub async fn send(app: &Router, method: &str, uri: &str, body: Option<Value>) -> (u16, Value) {
+    let (status, _headers, json) = send_full(app, method, uri, body).await;
+    (status, json)
+}
+
+/// `send` + 응답 헤더 (쿠키 확인용)
+pub async fn send_full(
+    app: &Router,
+    method: &str,
+    uri: &str,
+    body: Option<Value>,
+) -> (u16, HeaderMap, Value) {
+    send_with(app, method, uri, body, &[]).await
+}
+
+/// 요청 헤더까지 지정해서 보낸다. 예: `&[("x-access-token", &token)]`
+pub async fn send_with(
+    app: &Router,
+    method: &str,
+    uri: &str,
+    body: Option<Value>,
+    headers: &[(&str, &str)],
+) -> (u16, HeaderMap, Value) {
+    let mut req = Request::builder().method(method).uri(uri);
+    for (name, value) in headers {
+        req = req.header(*name, *value);
+    }
+    let body = match body {
+        Some(json) => {
+            req = req.header("content-type", "application/json");
+            Body::from(json.to_string())
+        }
+        None => Body::empty(),
+    };
+    let res = app.clone().oneshot(req.body(body).unwrap()).await.unwrap();
+    let status = res.status().as_u16();
+    let headers = res.headers().clone();
+    let bytes = axum::body::to_bytes(res.into_body(), usize::MAX).await.unwrap();
+    let json = serde_json::from_slice(&bytes).unwrap_or(Value::Null);
+    (status, headers, json)
+}
+
+/// 토큰을 `x-access-token` 헤더로 실어 보낸다.
+pub async fn send_auth(
+    app: &Router,
+    method: &str,
+    uri: &str,
+    body: Option<Value>,
+    token: &str,
+) -> (u16, Value) {
+    let (status, _headers, json) =
+        send_with(app, method, uri, body, &[("x-access-token", token)]).await;
+    (status, json)
+}
+
+/// 가입하고 토큰을 돌려준다.
+pub async fn signup(app: &Router, email: &str) -> String {
+    let (status, body) = send(
+        app,
+        "POST",
+        "/api/users",
+        Some(serde_json::json!({"email": email, "password": "1234"})),
+    )
+    .await;
+    assert_eq!(status, 201, "{body}");
+    body["token"].as_str().unwrap().to_owned()
+}

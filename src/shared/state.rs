@@ -4,6 +4,7 @@ use sea_orm::DatabaseConnection;
 
 use crate::repository::UserRepository;
 use crate::service::UserService;
+use crate::shared::config::Config;
 
 /// 핸들러에 주입되는 공유 상태 (Python: shared/providers.py)
 #[derive(Clone)]
@@ -12,10 +13,10 @@ pub struct AppState {
 }
 
 impl AppState {
-    pub fn new(db: DatabaseConnection) -> Self {
+    pub fn new(db: DatabaseConnection, config: &Config) -> Self {
         let user_repository = Arc::new(UserRepository::new(db));
         Self {
-            user_service: Arc::new(UserService::new(user_repository)),
+            user_service: Arc::new(UserService::new(user_repository, config.secret.clone())),
         }
     }
 }

@@ -3,7 +3,7 @@ use sea_orm::{
     QueryOrder, Set,
 };
 
-use crate::schema::user::{self, CreateUser, UserEntity};
+use crate::schema::user::{self, UserEntity};
 
 /// 데이터 접근 계층 (SeaORM)
 pub struct UserRepository {
@@ -15,10 +15,11 @@ impl UserRepository {
         Self { db }
     }
 
-    pub async fn create(&self, create_user: CreateUser) -> Result<UserEntity, DbErr> {
+    /// `password_hash` 는 service 에서 해시한 값이어야 한다.
+    pub async fn create(&self, email: String, password_hash: String) -> Result<UserEntity, DbErr> {
         user::ActiveModel {
-            email: Set(create_user.email.to_string()),
-            password: Set(Some(create_user.password)),
+            email: Set(email),
+            password: Set(Some(password_hash)),
             ..Default::default()
         }
         .insert(&self.db)

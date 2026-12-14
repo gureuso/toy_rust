@@ -4,8 +4,13 @@ use std::env;
 pub struct Config {
     pub app_mode: String,
     pub app_host: String,
-    pub app_port: u16,
+    /// `api` 앱 포트 (API_PORT, 없으면 예전 이름 APP_PORT)
+    pub api_port: u16,
+    /// `admin` 앱 포트 (ADMIN_PORT)
+    pub admin_port: u16,
     pub database_url: String,
+    /// 비밀번호 해시 키
+    pub secret: String,
 }
 
 impl Config {
@@ -18,15 +23,21 @@ impl Config {
         Self {
             app_mode: env::var("APP_MODE").unwrap_or_else(|_| Self::APP_MODE_DEVELOPMENT.to_string()),
             app_host: env::var("APP_HOST").unwrap_or_else(|_| "0.0.0.0".to_string()),
-            app_port: env::var("APP_PORT")
-                .ok()
-                .and_then(|p| p.parse().ok())
-                .unwrap_or(3000),
+            api_port: port(&["API_PORT", "APP_PORT"], 8000),
+            admin_port: port(&["ADMIN_PORT"], 8001),
             database_url: env::var("DATABASE_URL").expect("DATABASE_URL 이 .env 또는 환경 변수에 없습니다"),
+            secret: env::var("SECRET").expect("SECRET 이 .env 또는 환경 변수에 없습니다"),
         }
     }
 
     pub fn is_dev(&self) -> bool {
         self.app_mode == Self::APP_MODE_DEVELOPMENT
     }
+}
+
+/// 앞의 환경 변수부터 찾아서 포트로 읽는다. 없으면 default.
+fn port(keys: &[&str], default: u16) -> u16 {
+    keys.iter()
+        .find_map(|key| env::var(key).ok()?.parse().ok())
+        .unwrap_or(default)
 }

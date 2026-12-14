@@ -2,6 +2,8 @@
 name = "my_first_rust"
 version = "0.1.0"
 edition = "2024"
+# 그냥 `cargo run` 하면 api 를 띄운다
+default-run = "api"
 
 [workspace]
 members = [".", "src/migration"]
@@ -15,3 +17,15 @@ tracing = "0.1.44"
 sea-orm = { version = "2.0.4", features = ["sqlx-mysql", "runtime-tokio-rustls", "macros"] }
 dotenvy = "0.15.7"
 tower-http = { version = "0.7.1", features = ["trace"] }
+sha2 = "0.11.3"
+hmac = "0.13.0"
+hex = "0.4.3"
+jsonwebtoken = { version = "12.0.0", features = ["rust_crypto"] }
+axum-extra = { version = "0.12.6", features = ["cookie"] }
+time = "0.3"
+
+[dev-dependencies]
+migration = { path = "src/migration" }
+sea-orm = { version = "2.0.4", features = ["sqlx-sqlite"] }
+serde_json = "1.0.157"
+tower = { version = "0.5.3", features = ["util"] }
