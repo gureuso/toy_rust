@@ -10,7 +10,7 @@ use crate::shared::state::AppState;
 /// `cargo run --bin api`
 pub fn create_app(state: AppState) -> Router {
     let router = Router::new()
-        .merge(index::router())
-        .nest("/users", user::router());
+        .nest("/api", index::router())
+        .nest("/api/users", user::router());
     super::finish(router, state)
 }
