@@ -1,8 +1,6 @@
 //! 관리자 로그인/회원가입/로그아웃 + 쿠키 인증
 
-mod common;
-
-use common::{
+use crate::common::{
     activate_admin, admin_login, cookie_pair, get_page, location, post_form, test_admin_app,
 };
 use my_first_rust::router::admin::PREFIX;
@@ -140,7 +138,7 @@ async fn non_admin_tokens_are_rejected() {
     admin_login(&app, &db, "admin@test.com").await; // admin id = 1
 
     // 같은 id 라도 유저 토큰은 관리자 쿠키로 못 쓴다
-    let user_token = encode_token(common::TEST_SECRET, 1, Audience::User).unwrap();
+    let user_token = encode_token(crate::common::TEST_SECRET, 1, Audience::User).unwrap();
     let wrong_secret = encode_token("other-secret", 1, Audience::Admin).unwrap();
 
     for token in [user_token.as_str(), wrong_secret.as_str(), "garbage"] {
@@ -156,7 +154,7 @@ async fn created_at_is_stored_as_written() {
     use sea_orm::prelude::ChronoDateTime;
     use sea_orm::{ActiveModelTrait, EntityTrait, Set};
 
-    let db = common::test_db().await;
+    let db = crate::common::test_db().await;
     let at = ChronoDateTime::parse_from_str("2026-12-14 00:00:00", "%Y-%m-%d %H:%M:%S").unwrap();
 
     let saved = admin_user::ActiveModel {
@@ -172,4 +170,35 @@ async fn created_at_is_stored_as_written() {
 
     let found = admin_user::Entity::find_by_id(saved.id).one(&db).await.unwrap().unwrap();
     assert_eq!(found.created_at.to_string(), "2026-12-14 00:00:00");
+}
+
+#[tokio::test]
+async fn deactivated_admin_is_logged_out() {
+    use my_first_rust::schema::admin_user;
+    use sea_orm::{ActiveModelTrait, EntityTrait, IntoActiveModel, Set};
+
+    let (app, db) = test_admin_app().await;
+    let cookie = admin_login(&app, &db, "admin@test.com").await;
+
+    // 로그인 후 승인이 취소되면 쿠키가 있어도 대시보드에 못 들어간다
+    let admin = admin_user::Entity::find_by_id(1).one(&db).await.unwrap().unwrap();
+    let mut active = admin.into_active_model();
+    active.is_active = Set(false);
+    active.update(&db).await.unwrap();
+
+    let (status, headers, _) = get_page(&app, PREFIX, Some(&cookie)).await;
+    assert_eq!((status, location(&headers)), (303, url("/signin").as_str()));
+
+    // 로그인 페이지도 다시 보인다 (대시보드로 튕기지 않음)
+    let (status, _, _) = get_page(&app, &url("/signin"), Some(&cookie)).await;
+    assert_eq!(status, 200);
+}
+
+#[tokio::test]
+async fn deleted_admin_token_is_rejected() {
+    let (app, _db) = test_admin_app().await;
+    let token = encode_token(crate::common::TEST_SECRET, 42, Audience::Admin).unwrap();
+    let cookie = format!("{ADMIN_TOKEN_COOKIE}={token}");
+    let (status, headers, _) = get_page(&app, PREFIX, Some(&cookie)).await;
+    assert_eq!((status, location(&headers)), (303, url("/signin").as_str()));
 }

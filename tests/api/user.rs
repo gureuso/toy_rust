@@ -1,9 +1,7 @@
-mod common;
-
 use sea_orm::EntityTrait;
 use serde_json::json;
 
-use common::{send, send_auth, send_full, send_with, signup, test_app, TEST_SECRET};
+use crate::common::{send, send_auth, send_full, send_with, signup, test_app, TEST_SECRET};
 use my_first_rust::schema::user;
 use my_first_rust::shared::auth::{decode_token, encode_token, Audience};
 use my_first_rust::shared::password::verify_password;
@@ -165,4 +163,63 @@ async fn create_user_needs_no_token() {
     let (status, _) =
         send(&app, "POST", "/api/users", Some(json!({"email": "a@test.com", "password": "1234"}))).await;
     assert_eq!(status, 201);
+}
+
+#[tokio::test]
+async fn empty_password_is_bad_request() {
+    let (app, _db) = test_app().await;
+    for password in ["", "   "] {
+        let (status, headers, body) =
+            send_full(&app, "POST", "/api/users", Some(json!({"email": "a@test.com", "password": password}))).await;
+        assert_eq!((status, body["code"].as_i64()), (400, Some(40000)), "{password:?}");
+        assert!(headers.get("set-cookie").is_none());
+    }
+}
+
+#[tokio::test]
+async fn email_is_trimmed() {
+    let (app, db) = test_app().await;
+    let (status, _) =
+        send(&app, "POST", "/api/users", Some(json!({"email": "  a@test.com ", "password": "1234"}))).await;
+    assert_eq!(status, 201);
+    let saved = user::Entity::find_by_id(1).one(&db).await.unwrap().unwrap();
+    assert_eq!(saved.email, "a@test.com");
+
+    // 공백만 다른 같은 이메일은 중복
+    let (status, _) =
+        send(&app, "POST", "/api/users", Some(json!({"email": "a@test.com", "password": "1234"}))).await;
+    assert_eq!(status, 400);
+}
+
+#[tokio::test]
+async fn cookie_takes_priority_over_header() {
+    let (app, _db) = test_app().await;
+    let token = signup(&app, "a@test.com").await;
+
+    // 쿠키가 맞으면 헤더가 틀려도 통과
+    let cookie = format!("x-access-token={token}");
+    let (status, _, _) = send_with(
+        &app, "GET", "/api/users", None,
+        &[("cookie", &cookie), ("x-access-token", "garbage")],
+    ).await;
+    assert_eq!(status, 200);
+
+    // 쿠키가 틀리면 헤더가 맞아도 거부
+    let (status, _, _) = send_with(
+        &app, "GET", "/api/users", None,
+        &[("cookie", "x-access-token=garbage"), ("x-access-token", &token)],
+    ).await;
+    assert_eq!(status, 403);
+}
+
+#[tokio::test]
+async fn error_body_shape() {
+    let (app, _db) = test_app().await;
+    let (_, body) = send(&app, "GET", "/nope", None).await;
+    let obj = body.as_object().unwrap();
+    let mut keys: Vec<_> = obj.keys().map(String::as_str).collect();
+    keys.sort();
+    assert_eq!(keys, ["code", "message", "status_code"]);
+    assert_eq!(body["status_code"], 404);
+    assert!(body["message"].is_string());
 }

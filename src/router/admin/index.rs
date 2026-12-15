@@ -1,8 +1,8 @@
 use askama::Template;
 use axum::{extract::State, response::Html, routing::get, Router};
 
-use super::CurrentAdmin;
 use crate::schema::RootResponse;
+use crate::shared::dependencies::CurrentAdmin;
 use crate::shared::error::AppError;
 use crate::shared::extract::Json;
 use crate::shared::state::AppState;

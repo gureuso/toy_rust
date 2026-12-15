@@ -1,12 +1,55 @@
 //! 핸들러 인자로 받는 공통 의존성 (Python: shared/dependencies.py)
 
 use axum::{extract::FromRequestParts, http::request::Parts};
+use axum::response::{IntoResponse, Redirect, Response};
 use axum_extra::extract::cookie::CookieJar;
-
+use crate::schema::admin_user::AdminUserEntity;
 use crate::schema::user::UserEntity;
-use crate::shared::auth::TOKEN_COOKIE;
+use crate::shared::auth::{ADMIN_TOKEN_COOKIE, TOKEN_COOKIE};
 use crate::shared::error::AppError;
 use crate::shared::state::AppState;
+
+// ---------------------------------------------------------------------------
+// 인증 추출기 (Python: verify_admin_token)
+// ---------------------------------------------------------------------------
+
+/// 로그인한(승인된) 관리자. 아니면 로그인 페이지로 리다이렉트.
+///
+/// ```ignore
+/// async fn page(CurrentAdmin(admin): CurrentAdmin) { ... }
+/// ```
+pub struct CurrentAdmin(pub AdminUserEntity);
+
+impl FromRequestParts<AppState> for CurrentAdmin {
+    type Rejection = Response;
+
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
+        match find_admin(parts, state).await {
+            Ok(Some(admin)) => Ok(CurrentAdmin(admin)),
+            Ok(None) => Err(Redirect::to(&crate::router::admin::auth::signin_url()).into_response()),
+            Err(err) => Err(err.into_response()),
+        }
+    }
+}
+
+/// 로그인했으면 Some. 로그인 페이지처럼 "이미 로그인했으면 대시보드로" 에 쓴다.
+pub struct OptionalAdmin(pub Option<AdminUserEntity>);
+
+impl FromRequestParts<AppState> for OptionalAdmin {
+    type Rejection = AppError;
+
+    async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
+        Ok(OptionalAdmin(find_admin(parts, state).await?))
+    }
+}
+
+async fn find_admin(parts: &Parts, state: &AppState) -> Result<Option<AdminUserEntity>, AppError> {
+    let jar = CookieJar::from_headers(&parts.headers);
+    match jar.get(ADMIN_TOKEN_COOKIE) {
+        Some(cookie) => state.admin_auth_service.authenticate(cookie.value()).await,
+        None => Ok(None),
+    }
+}
 
 /// 로그인한 유저 (Python: `current_user = Depends(verify_api_token)`)
 ///

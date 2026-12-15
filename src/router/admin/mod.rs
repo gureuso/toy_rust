@@ -1,9 +1,7 @@
 //! 관리자 앱 (Python: router/admin)
 
-mod auth;
+pub(crate) mod auth;
 mod index;
-
-pub use auth::CurrentAdmin;
 
 use axum::Router;
 use tower_http::services::ServeDir;
