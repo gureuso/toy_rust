@@ -30,3 +30,28 @@ fn wrong_audience_is_rejected() {
 fn garbage_token_is_rejected() {
     assert!(decode_token("secret", "a.b.c", Audience::User).is_err());
 }
+
+#[test]
+fn token_cookie_secure_flag() {
+    use my_first_rust::shared::auth::{token_cookie, TOKEN_COOKIE};
+
+    let dev = token_cookie(TOKEN_COOKIE, "t".into(), false).to_string();
+    assert!(dev.starts_with("x-access-token=t"), "{dev}");
+    assert!(dev.contains("HttpOnly") && dev.contains("SameSite=Lax") && dev.contains("Max-Age=604800"), "{dev}");
+    assert!(!dev.contains("Secure"), "{dev}");
+
+    let prod = token_cookie(TOKEN_COOKIE, "t".into(), true).to_string();
+    assert!(prod.contains("Secure"), "{prod}");
+}
+
+#[test]
+fn token_keys_roundtrip() {
+    use my_first_rust::shared::auth::TokenKeys;
+
+    let keys = TokenKeys::new("s").unwrap();
+    let token = keys.encode(7, Audience::Admin).unwrap();
+    assert_eq!(keys.decode(&token, Audience::Admin).unwrap().id, 7);
+    assert!(keys.decode(&token, Audience::User).is_err());
+    // 자유 함수와 같은 키
+    assert_eq!(decode_token("s", &token, Audience::Admin).unwrap().id, 7);
+}

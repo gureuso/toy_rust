@@ -1,6 +1,6 @@
 use sea_orm::{
-    ActiveModelTrait, ColumnTrait, DatabaseConnection, DbErr, EntityTrait, QueryFilter,
-    QueryOrder, Set,
+    ActiveModelTrait, ColumnTrait, DatabaseConnection, DbErr, EntityTrait, PaginatorTrait,
+    QueryFilter, QueryOrder, Set,
 };
 
 use crate::schema::user::{self, UserEntity};
@@ -31,6 +31,11 @@ impl UserRepository {
             .order_by_asc(user::Column::Id)
             .all(&self.db)
             .await
+    }
+
+    /// SELECT COUNT(*)
+    pub async fn count(&self) -> Result<u64, DbErr> {
+        user::Entity::find().count(&self.db).await
     }
 
     pub async fn find_one_by_id(&self, id: i64) -> Result<Option<UserEntity>, DbErr> {

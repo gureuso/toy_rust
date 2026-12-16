@@ -18,7 +18,9 @@ pub async fn run(name: &str, port: fn(&Config) -> u16, create_app: fn(AppState) 
     let app = create_app(AppState::new(db, &config));
 
     let addr = format!("{}:{}", config.app_host, port(&config));
-    let listener = tokio::net::TcpListener::bind(&addr).await.unwrap();
+    let listener = tokio::net::TcpListener::bind(&addr)
+        .await
+        .unwrap_or_else(|err| panic!("{addr} 바인드 실패 (포트 사용 중?): {err}"));
     tracing::info!("[{name}] listening on {addr} ({})", config.app_mode);
-    axum::serve(listener, app).await.unwrap();
+    axum::serve(listener, app).await.expect("서버 실행 중 에러");
 }

@@ -9,7 +9,7 @@ pub struct Config {
     /// `admin` 앱 포트 (ADMIN_PORT)
     pub admin_port: u16,
     pub database_url: String,
-    /// 비밀번호 해시 키
+    /// 비밀번호 해시와 JWT 서명에 쓰는 키
     pub secret: String,
 }
 
@@ -30,6 +30,7 @@ impl Config {
         }
     }
 
+    /// dev 가 아니면 쿠키에 Secure 를 붙인다.
     pub fn is_dev(&self) -> bool {
         self.app_mode == Self::APP_MODE_DEVELOPMENT
     }

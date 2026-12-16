@@ -1,10 +1,15 @@
 //! 핸들러 인자로 받는 공통 의존성 (Python: shared/dependencies.py)
 
-use axum::{extract::FromRequestParts, http::request::Parts};
-use axum::response::{IntoResponse, Redirect, Response};
+use axum::{
+    extract::FromRequestParts,
+    http::request::Parts,
+    response::{IntoResponse, Redirect, Response},
+};
 use axum_extra::extract::cookie::CookieJar;
+
 use crate::schema::admin_user::AdminUserEntity;
 use crate::schema::user::UserEntity;
+use crate::shared::admin::{signin_url, PREFIX};
 use crate::shared::auth::{ADMIN_TOKEN_COOKIE, TOKEN_COOKIE};
 use crate::shared::error::AppError;
 use crate::shared::state::AppState;
@@ -26,20 +31,29 @@ impl FromRequestParts<AppState> for CurrentAdmin {
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
         match find_admin(parts, state).await {
             Ok(Some(admin)) => Ok(CurrentAdmin(admin)),
-            Ok(None) => Err(Redirect::to(&crate::router::admin::auth::signin_url()).into_response()),
+            Ok(None) => Err(Redirect::to(&signin_url()).into_response()),
             Err(err) => Err(err.into_response()),
         }
     }
 }
 
-/// 로그인했으면 Some. 로그인 페이지처럼 "이미 로그인했으면 대시보드로" 에 쓴다.
-pub struct OptionalAdmin(pub Option<AdminUserEntity>);
+/// 로그인하지 않은 사람만 통과. 이미 로그인한 관리자는 대시보드로 리다이렉트.
+/// 로그인/회원가입 페이지에 쓴다.
+///
+/// ```ignore
+/// async fn signin_page(_: GuestOnly) { ... }
+/// ```
+pub struct GuestOnly;
 
-impl FromRequestParts<AppState> for OptionalAdmin {
-    type Rejection = AppError;
+impl FromRequestParts<AppState> for GuestOnly {
+    type Rejection = Response;
 
     async fn from_request_parts(parts: &mut Parts, state: &AppState) -> Result<Self, Self::Rejection> {
-        Ok(OptionalAdmin(find_admin(parts, state).await?))
+        match find_admin(parts, state).await {
+            Ok(None) => Ok(GuestOnly),
+            Ok(Some(_)) => Err(Redirect::to(PREFIX).into_response()),
+            Err(err) => Err(err.into_response()),
+        }
     }
 }
 

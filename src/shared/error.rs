@@ -5,6 +5,7 @@ use axum::{
 };
 use sea_orm::DbErr;
 use serde::Serialize;
+use utoipa::ToSchema;
 
 /// 공통 에러 (Python: shared/exceptions.py + exception_handler)
 #[derive(Debug)]
@@ -16,11 +17,17 @@ pub enum AppError {
     Internal,
 }
 
-#[derive(Serialize)]
-struct ErrorBody {
-    status_code: u16,
-    code: u32,
-    message: &'static str,
+/// 모든 에러 응답 바디 (API 문서용으로 공개)
+#[derive(Serialize, ToSchema)]
+#[schema(as = Error)]
+pub struct ErrorBody {
+    #[schema(example = 403)]
+    pub status_code: u16,
+    /// 40000 / 40300 / 40400 / 42200 / 50000
+    #[schema(example = 40300)]
+    pub code: u32,
+    #[schema(example = "Forbidden")]
+    pub message: &'static str,
 }
 
 impl AppError {
@@ -50,6 +57,14 @@ impl IntoResponse for AppError {
 impl From<DbErr> for AppError {
     fn from(err: DbErr) -> Self {
         tracing::error!("database error: {err}");
+        AppError::Internal
+    }
+}
+
+/// JWT 발급/키 생성 실패는 서버 문제라 500 으로 응답한다.
+impl From<jsonwebtoken::errors::Error> for AppError {
+    fn from(err: jsonwebtoken::errors::Error) -> Self {
+        tracing::error!("jwt error: {err}");
         AppError::Internal
     }
 }

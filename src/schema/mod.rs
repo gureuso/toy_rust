@@ -1,11 +1,12 @@
 use serde::Serialize;
+use utoipa::ToSchema;
 
 pub mod admin_user;
 pub mod user;
 
-/// POST /xx/api 응답: {"ping": "..."}
-/// POST /yy/admin 응답: {"ping": "..."}
-#[derive(Debug, Serialize)]
+/// GET /api/ping, GET {admin PREFIX}/ping 응답: {"ping": "pong"}
+#[derive(Debug, Serialize, ToSchema)]
 pub struct RootResponse {
-    pub ping: String,
+    #[schema(example = "pong")]
+    pub ping: &'static str,
 }

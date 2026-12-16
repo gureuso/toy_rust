@@ -8,8 +8,21 @@ use axum::Router;
 use tower_http::trace::{DefaultMakeSpan, DefaultOnResponse, TraceLayer};
 use tracing::Level;
 
+use crate::schema::RootResponse;
 use crate::shared::error::AppError;
+use crate::shared::extract::Json;
 use crate::shared::state::AppState;
+
+/// 서버 살아있는지 확인 (api, admin 공통)
+#[utoipa::path(
+    get,
+    path = "/api/ping",
+    tag = "index",
+    responses((status = 200, body = RootResponse)),
+)]
+async fn ping() -> Json<RootResponse> {
+    Json(RootResponse { ping: "pong" })
+}
 
 /// 모든 앱에 공통으로 붙는 것: 404 JSON, 접근 로그, 상태 주입
 fn finish(router: Router<AppState>, state: AppState) -> Router {

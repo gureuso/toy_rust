@@ -24,6 +24,8 @@ hex = "0.4.3"
 jsonwebtoken = { version = "12.0.0", features = ["rust_crypto"] }
 axum-extra = { version = "0.12.6", features = ["cookie"] }
 time = "0.3"
+utoipa = { version = "6", features = ["axum_extras"] }
+utoipa-swagger-ui = { version = "10", features = ["axum", "vendored"] }
 
 [dev-dependencies]
 migration = { path = "src/migration" }
