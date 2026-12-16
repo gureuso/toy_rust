@@ -1,5 +1,6 @@
 pub mod admin;
 pub mod auth;
+pub mod basic_auth;
 pub mod config;
 pub mod database;
 pub mod dependencies;

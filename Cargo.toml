@@ -26,6 +26,7 @@ axum-extra = { version = "0.12.6", features = ["cookie"] }
 time = "0.3"
 utoipa = { version = "6", features = ["axum_extras"] }
 utoipa-swagger-ui = { version = "10", features = ["axum", "vendored"] }
+base64 = "0.22"
 
 [dev-dependencies]
 migration = { path = "src/migration" }

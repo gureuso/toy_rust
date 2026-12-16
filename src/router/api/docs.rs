@@ -2,12 +2,15 @@
 //!
 //! 핸들러에 `#[utoipa::path]` 를 붙이고 아래 `paths(...)` 에 등록하면 문서에 나온다.
 
-use axum::Router;
+use std::sync::Arc;
+
+use axum::{middleware, Router};
 use utoipa::openapi::security::{ApiKey, ApiKeyValue, SecurityScheme};
 use utoipa::{Modify, OpenApi};
 use utoipa_swagger_ui::SwaggerUi;
 
 use crate::shared::auth::TOKEN_COOKIE;
+use crate::shared::basic_auth::{require_basic_auth, BasicCredentials};
 use crate::shared::state::AppState;
 
 #[derive(OpenApi)]
@@ -44,9 +47,10 @@ impl Modify for TokenAuth {
 /// Swagger UI 주소
 pub const DOCS_PATH: &str = "/AAA";
 /// OpenAPI 스펙 JSON 주소
-pub const OPENAPI_PATH: &str = "/BBB.json";
+pub const OPENAPI_PATH: &str = "/AAA.json";
 
-/// GET DOCS_PATH (Swagger UI), GET OPENAPI_PATH
-pub fn router() -> Router<AppState> {
-    SwaggerUi::new(DOCS_PATH).url(OPENAPI_PATH, ApiDoc::openapi()).into()
+/// GET DOCS_PATH (Swagger UI), GET OPENAPI_PATH. 둘 다 Basic 인증이 필요하다.
+pub fn router(credentials: Arc<BasicCredentials>) -> Router<AppState> {
+    let swagger: Router<AppState> = SwaggerUi::new(DOCS_PATH).url(OPENAPI_PATH, ApiDoc::openapi()).into();
+    swagger.layer(middleware::from_fn_with_state(credentials, require_basic_auth))
 }

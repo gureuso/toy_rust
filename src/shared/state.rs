@@ -5,6 +5,7 @@ use sea_orm::DatabaseConnection;
 use crate::repository::{AdminUserRepository, UserRepository};
 use crate::service::{AdminAuthService, UserService};
 use crate::shared::auth::TokenKeys;
+use crate::shared::basic_auth::BasicCredentials;
 use crate::shared::config::Config;
 
 /// 핸들러에 주입되는 공유 상태 (Python: shared/providers.py)
@@ -14,6 +15,8 @@ pub struct AppState {
     pub admin_auth_service: Arc<AdminAuthService>,
     /// 토큰 쿠키에 Secure 를 붙일지 (dev 가 아니면 true)
     pub secure_cookie: bool,
+    /// API 문서 Basic 인증 계정. None 이면 문서를 아예 띄우지 않는다.
+    pub docs_credentials: Option<Arc<BasicCredentials>>,
 }
 
 impl AppState {
@@ -33,6 +36,11 @@ impl AppState {
                 config.secret.clone(),
             )),
             secure_cookie: !config.is_dev(),
+            docs_credentials: BasicCredentials::from_parts(
+                config.docs_username.clone(),
+                config.docs_password.clone(),
+            )
+            .map(Arc::new),
         }
     }
 }

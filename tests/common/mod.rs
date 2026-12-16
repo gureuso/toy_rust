@@ -18,6 +18,8 @@ use my_first_rust::shared::config::Config;
 use my_first_rust::shared::state::AppState;
 
 pub const TEST_SECRET: &str = "test-secret";
+pub const TEST_DOCS_USERNAME: &str = "docs";
+pub const TEST_DOCS_PASSWORD: &str = "docs-pass";
 
 /// 테스트마다 새 SQLite 메모리 DB + 마이그레이션 적용. 운영 DB 는 건드리지 않는다.
 pub async fn test_db() -> DatabaseConnection {
@@ -29,7 +31,7 @@ pub async fn test_db() -> DatabaseConnection {
     db
 }
 
-fn test_config() -> Config {
+pub fn test_config() -> Config {
     Config {
         app_mode: "test".to_string(),
         app_host: "127.0.0.1".to_string(),
@@ -37,6 +39,8 @@ fn test_config() -> Config {
         admin_port: 0,
         database_url: "sqlite::memory:".to_string(),
         secret: TEST_SECRET.to_string(),
+        docs_username: Some(TEST_DOCS_USERNAME.to_string()),
+        docs_password: Some(TEST_DOCS_PASSWORD.to_string()),
     }
 }
 

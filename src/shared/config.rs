@@ -11,6 +11,10 @@ pub struct Config {
     pub database_url: String,
     /// 비밀번호 해시와 JWT 서명에 쓰는 키
     pub secret: String,
+    /// API 문서 Basic 인증 아이디 (DOCS_USERNAME). 비밀번호와 둘 다 있어야 문서가 열린다.
+    pub docs_username: Option<String>,
+    /// API 문서 Basic 인증 비밀번호 (DOCS_PASSWORD)
+    pub docs_password: Option<String>,
 }
 
 impl Config {
@@ -27,6 +31,8 @@ impl Config {
             admin_port: port(&["ADMIN_PORT"], 8001),
             database_url: env::var("DATABASE_URL").expect("DATABASE_URL 이 .env 또는 환경 변수에 없습니다"),
             secret: env::var("SECRET").expect("SECRET 이 .env 또는 환경 변수에 없습니다"),
+            docs_username: env::var("DOCS_USERNAME").ok(),
+            docs_password: env::var("DOCS_PASSWORD").ok(),
         }
     }
 
