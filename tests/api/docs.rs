@@ -1,11 +1,12 @@
-//! /docs, /openapi.json
+//! Swagger UI (DOCS_PATH), OpenAPI 스펙 (OPENAPI_PATH)
 
 use crate::common::{send, send_full, test_app};
+use my_first_rust::router::api::{DOCS_PATH, OPENAPI_PATH};
 
 #[tokio::test]
 async fn openapi_json_lists_all_routes() {
     let (app, _db) = test_app().await;
-    let (status, spec) = send(&app, "GET", "/openapi.json", None).await;
+    let (status, spec) = send(&app, "GET", OPENAPI_PATH, None).await;
     assert_eq!(status, 200);
 
     let paths = spec["paths"].as_object().unwrap();
@@ -26,7 +27,7 @@ async fn openapi_json_lists_all_routes() {
 #[tokio::test]
 async fn password_is_not_in_user_schema() {
     let (app, _db) = test_app().await;
-    let (_, spec) = send(&app, "GET", "/openapi.json", None).await;
+    let (_, spec) = send(&app, "GET", OPENAPI_PATH, None).await;
     let user = &spec["components"]["schemas"]["User"]["properties"];
     assert!(user["email"].is_object());
     assert!(user.get("password").is_none(), "{user}");
@@ -35,13 +36,13 @@ async fn password_is_not_in_user_schema() {
 #[tokio::test]
 async fn swagger_ui_is_served() {
     let (app, _db) = test_app().await;
-    let (status, headers, _) = send_full(&app, "GET", "/docs/", None).await;
+    let (status, headers, _) = send_full(&app, "GET", &format!("{DOCS_PATH}/"), None).await;
     assert_eq!(status, 200);
     let content_type = headers["content-type"].to_str().unwrap();
     assert!(content_type.starts_with("text/html"), "{content_type}");
 
-    // 슬래시 없이 들어와도 /docs/ 로 보내준다
-    let (status, headers, _) = send_full(&app, "GET", "/docs", None).await;
+    // 슬래시 없이 들어와도 DOCS_PATH/ 로 보내준다
+    let (status, headers, _) = send_full(&app, "GET", DOCS_PATH, None).await;
     assert!((300..400).contains(&status), "{status}");
-    assert_eq!(headers["location"], "/docs/");
+    assert_eq!(headers["location"], format!("{DOCS_PATH}/").as_str());
 }

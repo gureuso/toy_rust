@@ -41,7 +41,12 @@ impl Modify for TokenAuth {
     }
 }
 
-/// GET /docs (Swagger UI), GET /openapi.json
+/// Swagger UI 주소
+pub const DOCS_PATH: &str = "/AAA";
+/// OpenAPI 스펙 JSON 주소
+pub const OPENAPI_PATH: &str = "/BBB.json";
+
+/// GET DOCS_PATH (Swagger UI), GET OPENAPI_PATH
 pub fn router() -> Router<AppState> {
-    SwaggerUi::new("/AAA").url("/BBB.json", ApiDoc::openapi()).into()
+    SwaggerUi::new(DOCS_PATH).url(OPENAPI_PATH, ApiDoc::openapi()).into()
 }

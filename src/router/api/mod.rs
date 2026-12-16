@@ -4,7 +4,7 @@ mod docs;
 mod index;
 mod user;
 
-pub use docs::ApiDoc;
+pub use docs::{ApiDoc, DOCS_PATH, OPENAPI_PATH};
 
 use axum::Router;
 
